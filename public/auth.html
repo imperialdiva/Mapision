@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Вход / Регистрация — Заметки на карте</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { display:flex; justify-content:center; align-items:center; min-height:100vh; background:linear-gradient(135deg, #1e3a8a, #312e81); }
+    .auth-container {
+      background:rgba(30,41,59,0.6); backdrop-filter:blur(20px);
+      border:1px solid rgba(255,255,255,0.12); border-radius:28px;
+      padding:48px 40px; max-width:420px; width:90%; box-shadow:0 30px 80px rgba(0,0,0,0.6);
+      color:#f1f5f9; text-align:center;
+    }
+    h1 { font-size:2.2rem; margin-bottom:32px; }
+    input { width:100%; padding:16px; margin:12px 0; border-radius:16px; border:1px solid rgba(255,255,255,0.2); background:rgba(255,255,255,0.08); color:white; font-size:1.1rem; }
+    input:focus { border-color:#818cf8; outline:none; box-shadow:0 0 0 4px rgba(99,102,241,0.3); }
+    button.primary { width:100%; padding:16px; margin-top:20px; background:#6366f1; color:white; border:none; border-radius:999px; font-size:1.15rem; font-weight:600; cursor:pointer; }
+    button.primary:hover { background:#4f46e5; }
+    .tabs { display:flex; margin-bottom:32px; }
+    .tab { flex:1; padding:12px; background:rgba(255,255,255,0.1); cursor:pointer; border-radius:12px 12px 0 0; }
+    .tab.active { background:rgba(255,255,255,0.25); font-weight:600; }
+    .switch { margin-top:24px; font-size:0.95rem; }
+    .switch a { color:#c7d2fe; cursor:pointer; text-decoration:underline; }
+  </style>
+</head>
+<body>
+  <div class="auth-container">
+    <h1>Заметки на карте мира</h1>
+
+    <div class="tabs">
+      <div class="tab active" id="loginTab">Вход</div>
+      <div class="tab" id="registerTab">Регистрация</div>
+    </div>
+
+    <div id="loginForm">
+      <input type="email" id="loginEmail" placeholder="Email" required />
+      <input type="password" id="loginPassword" placeholder="Пароль" required />
+      <button class="primary" id="submitLogin">Войти</button>
+    </div>
+
+    <div id="registerForm" style="display:none;">
+      <input type="text" id="regName" placeholder="Имя / Ник" required />
+      <input type="email" id="regEmail" placeholder="Email" required />
+      <input type="password" id="regPassword" placeholder="Пароль" required />
+      <button class="primary" id="submitRegister">Создать аккаунт</button>
+    </div>
+
+    <div class="switch" id="switchToRegister">Нет аккаунта? <a>Зарегистрироваться</a></div>
+    <div class="switch" id="switchToLogin" style="display:none;">Уже есть аккаунт? <a>Войти</a></div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (token) window.location.href = '/'; // если уже залогинен — на карту
+
+    const loginTab = document.getElementById('loginTab');
+    const registerTab = document.getElementById('registerTab');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const switchToRegister = document.getElementById('switchToRegister');
+    const switchToLogin = document.getElementById('switchToLogin');
+
+    function showLogin() {
+      loginTab.classList.add('active');
+      registerTab.classList.remove('active');
+      loginForm.style.display = 'block';
+      registerForm.style.display = 'none';
+      switchToRegister.style.display = 'block';
+      switchToLogin.style.display = 'none';
+    }
+
+    function showRegister() {
+      registerTab.classList.add('active');
+      loginTab.classList.remove('active');
+      registerForm.style.display = 'block';
+      loginForm.style.display = 'none';
+      switchToRegister.style.display = 'none';
+      switchToLogin.style.display = 'block';
+    }
+
+    loginTab.onclick = showLogin;
+    registerTab.onclick = showRegister;
+    switchToRegister.querySelector('a').onclick = showRegister;
+    switchToLogin.querySelector('a').onclick = showLogin;
+
+    
+    document.getElementById('submitLogin').onclick = async () => {
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      if (!email || !password) return alert('Заполните поля');
+
+      const res = await fetch('/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        window.location.href = '/';
+      } else {
+        alert(data.error || 'Ошибка входа');
+      }
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('userName', data.user.name);  
+    window.location.href = '/';
+    };
+
+    
+    document.getElementById('submitRegister').onclick = async () => {
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      if (!name || !email || !password) return alert('Заполните все поля');
+
+      const res = await fetch('/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        window.location.href = '/';
+      } else {
+        alert(data.error || 'Ошибка регистрации');
+      }
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('userName', data.user.name);  
+      window.location.href = '/';
+    };
+  </script>
+</body>
+</html>

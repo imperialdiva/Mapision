@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Заметки на карте мира 🌍</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="header">
+    <button id="authBtn" class="primary">Войти / Регистрация</button>
+    <button id="logoutBtn" class="logout" style="display:none;">Выйти</button>
+    <span id="userName" style="color:white; font-weight:600;"></span>
+  </div>
+
+  <div id="authModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('authModal')">×</span>
+      <h2 id="modalTitle">Вход</h2>
+      <input type="email" id="email" placeholder="Ваш email" required autocomplete="email" />
+      <input type="password" id="password" placeholder="Пароль" required autocomplete="current-password" />
+      <button id="submitAuth" class="primary">Войти</button>
+      <div class="toggle-link">
+        <a id="toggleMode">Нет аккаунта? Зарегистрироваться</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="noteModal" class="modal">
+    <div class="modal-content" style="max-width:500px;">
+      <span class="close" onclick="closeModal('noteModal')">×</span>
+      <h2>Оставить заметку здесь</h2>
+      <textarea id="noteContent" placeholder="Расскажите, что интересного в этом месте..." rows="5"></textarea>
+      <button id="addNoteConfirm" class="primary">Опубликовать заметку</button>
+    </div>
+  </div>
+
+  <script>
+    const map = L.map('map').setView([30, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    let token = localStorage.getItem('token');
+    let currentLat, currentLng;
+    let isLoginMode = true;
+
+
+    function updateUI() {
+      if (token) {
+        document.getElementById('authBtn').style.display = 'none';
+        document.getElementById('logoutBtn').style.display = 'inline-block';
+        document.getElementById('userName').textContent = 'Вы вошли';
+      } else {
+        document.getElementById('authBtn').style.display = 'inline-block';
+        document.getElementById('logoutBtn').style.display = 'none';
+        document.getElementById('userName').textContent = '';
+      }
+    }
+    updateUI();
+
+  
+    async function loadNotes() {
+      try {
+        const res = await fetch('/notes');
+        const notes = await res.json();
+        notes.forEach(note => {
+          const marker = L.marker([note.latitude, note.longitude]).addTo(map);
+          let popup = `<strong>${note.content}</strong><br><small>Автор: ${note.user.name || 'Аноним'}</small>`;
+          if (note.comments?.length) {
+            popup += `<br><br><strong>Комментарии:</strong><ul style="margin:8px 0;padding-left:20px;">`;
+            note.comments.forEach(c => popup += `<li>${c.content} — ${c.user.name}</li>`);
+            popup += `</ul>`;
+          }
+          marker.bindPopup(popup);
+        });
+      } catch (e) {
+        console.error('Ошибка загрузки заметок', e);
+      }
+    }
+    loadNotes();
+
+    
+    map.on('click', e => {
+      if (!token) return alert('Войдите, чтобы оставить заметку');
+      currentLat = e.latlng.lat.toFixed(6);
+      currentLng = e.latlng.lng.toFixed(6);
+      document.getElementById('noteModal').style.display = 'flex';
+      document.getElementById('noteContent').focus();
+    });
+
+    
+    document.getElementById('addNoteConfirm').onclick = async () => {
+      const content = document.getElementById('noteContent').value.trim();
+      if (!content) return alert('Напишите текст заметки');
+      
+      try {
+        const res = await fetch('/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ content, latitude: currentLat, longitude: currentLng })
+        });
+        if (res.ok) {
+          alert('Заметка добавлена!');
+          closeModal('noteModal');
+          document.getElementById('noteContent').value = '';
+          loadNotes(); // обновить
+        } else {
+          const err = await res.json();
+          alert(err.error || 'Ошибка');
+        }
+      } catch (e) {
+        alert('Не удалось добавить заметку');
+      }
+    };
+
+    
+    document.getElementById('authBtn').onclick = () => {
+      document.getElementById('authModal').style.display = 'flex';
+      document.getElementById('modalTitle').textContent = isLoginMode ? 'Вход' : 'Регистрация';
+      document.getElementById('submitAuth').textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
+    };
+
+    document.getElementById('toggleMode').onclick = e => {
+      e.preventDefault();
+      isLoginMode = !isLoginMode;
+      document.getElementById('modalTitle').textContent = isLoginMode ? 'Вход' : 'Регистрация';
+      document.getElementById('submitAuth').textContent = isLoginMode ? 'Войти' : 'Зарегистрироваться';
+      document.getElementById('toggleMode').textContent = isLoginMode ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти';
+    };
+
+    document.getElementById('submitAuth').onclick = async () => {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) return alert('Заполните все поля');
+
+      const url = isLoginMode ? '/login' : '/register';
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          token = data.token;
+          localStorage.setItem('token', token);
+          closeModal('authModal');
+          updateUI();
+          alert(isLoginMode ? 'Добро пожаловать!' : 'Аккаунт создан! Теперь можно оставлять заметки.');
+        } else {
+          alert(data.error || 'Ошибка');
+        }
+      } catch (e) {
+        alert('Проблема с соединением');
+      }
+    };
+
+    
+    document.getElementById('logoutBtn').onclick = () => {
+      localStorage.removeItem('token');
+      token = null;
+      updateUI();
+      alert('Вы вышли');
+    };
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+  </script>
+</body>
+</html>
