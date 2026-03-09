@@ -6,56 +6,79 @@
   <title>Заметки на карте мира 🌍</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
   <style>
-    body { margin:0; font-family:system-ui, sans-serif; background:#0f172a; color:#e2e8f0; overflow:hidden; }
-    #map { height:100vh; width:100vw; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
     #header {
       position: absolute;
       top: 16px;
-      right: 16px;                     
+      right: 16px;
       z-index: 1000;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(255,255,255,0.12);
       padding: 10px 20px;
       border-radius: 50px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.4);
+      box-shadow: 0 6px 24px rgba(0,0,0,0.45);
       display: flex;
       align-items: center;
       gap: 16px;
     }
-    #userName { font-weight: 600; color: #e0e7ff; }
+
+    #userName {
+      font-weight: 600;
+      color: #e0e7ff;
+    }
+
     button {
-      padding: 10px 20px;
+      padding: 10px 22px;
       border: none;
       border-radius: 999px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
     }
+
     .logout {
       background: #ef4444;
       color: white;
     }
+
     .logout:hover {
       background: #dc2626;
       transform: translateY(-1px);
     }
+
     #authNotice {
       position: absolute;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background: rgba(30,41,59,0.9);
-      backdrop-filter: blur(8px);
+      background: rgba(30,41,59,0.92);
+      backdrop-filter: blur(10px);
       color: white;
-      padding: 40px 60px;
-      border-radius: 24px;
+      padding: 40px 56px;
+      border-radius: 20px;
       text-align: center;
       z-index: 999;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.55);
       max-width: 90%;
     }
+
     #authNotice button {
       margin-top: 20px;
       padding: 14px 40px;
@@ -64,40 +87,50 @@
       border: none;
       border-radius: 999px;
       font-size: 1.1rem;
+      cursor: pointer;
     }
-    #authNotice button:hover { background: #4f46e5; }
+
+    #authNotice button:hover {
+      background: #4f46e5;
+    }
   </style>
 </head>
 <body>
   <div id="map"></div>
 
-  
   <div id="header" style="display:none;">
-    <span id="userName">Вы вошли</span>
+    <span id="userName"></span>
     <button id="logoutBtn" class="logout">Выйти</button>
   </div>
 
-  <div id="authNotice">
-    <h2>Добро пожаловать в Заметки на карте</h2>
-    <p>Войдите или зарегистрируйтесь, чтобы оставлять заметки и видеть авторов</p>
+  <div id="authNotice" style="display:none;">
+    <h2>Добро пожаловать!</h2>
+    <p>Войдите, чтобы оставлять заметки</p>
     <button onclick="window.location.href = '/auth'">Войти / Зарегистрироваться</button>
   </div>
 
-  <div id="noteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:2000; justify-content:center; align-items:center;">
-    <div style="background:rgba(30,41,59,0.95); border-radius:24px; padding:32px; max-width:480px; width:90%; color:white; border:1px solid rgba(255,255,255,0.18);">
-      <h2 style="text-align:center; margin-bottom:20px;">Добавить заметку</h2>
-      <textarea id="noteContent" placeholder="Что здесь интересного? 🌏" rows="3" style="width: 450px; padding:14px; border-radius:12px; border:1px solid rgba(255,255,255,0.3); background:rgba(255,255,255,0.08); color:white; font-size:1rem; resize:vertical;"></textarea>
-      <div style="margin-top:24px; text-align:center;">
-        <button id="addNoteConfirm" style="padding:14px 40px; background:#6366f1; color:white; border:none; border-radius:999px; font-size:1.1rem; cursor:pointer;">Опубликовать</button>
-        <button onclick="document.getElementById('noteModal').style.display='none'" style="margin-left:16px; padding:14px 32px; background:rgba(255,255,255,0.15); color:white; border:none; border-radius:999px; cursor:pointer;">Отмена</button>
+  <div id="noteModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.68); z-index:2000; justify-content:center; align-items:center;">
+    <div style="background:rgba(30,41,59,0.94); backdrop-filter:blur(16px); border-radius:20px; padding:28px 32px; width:100%; max-width:420px; color:white; border:1px solid rgba(255,255,255,0.14); box-shadow:0 20px 60px rgba(0,0,0,0.55);">
+      <h2 style="text-align:center; margin-bottom:18px; font-size:1.4rem;">Добавить заметку</h2>
+      <textarea id="noteContent" placeholder="Что здесь интересного? 🌍" rows="3" style="width:100%; max-width:360px; margin:0 auto; display:block; padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.08); color:white; font-size:1rem; resize:vertical; min-height:88px; max-height:160px; line-height:1.45;"></textarea>
+      <div style="margin-top:24px; display:flex; justify-content:center; gap:16px;">
+        <button id="addNoteConfirm" style="padding:12px 40px; background:#6366f1; color:white; border:none; border-radius:999px; font-size:1.05rem; font-weight:600; cursor:pointer;">Опубликовать</button>
+        <button onclick="document.getElementById('noteModal').style.display='none'" style="padding:12px 40px; background:rgba(255,255,255,0.15); color:white; border:none; border-radius:999px; font-size:1.05rem; font-weight:600; cursor:pointer;">Отмена</button>
       </div>
     </div>
   </div>
 
   <script>
-    const map = L.map('map').setView([30, 0], 2);
+    const map = L.map('map', {
+      minZoom: 2,
+      zoomSnap: 0.5,
+      zoomDelta: 0.5,
+      worldCopyJump: true          
+    }).setView([30, 0], 2);
+
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap'
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      noWrap: false
     }).addTo(map);
 
     let token = localStorage.getItem('token');
@@ -112,7 +145,7 @@
         document.getElementById('header').style.display = 'flex';
         document.getElementById('authNotice').style.display = 'none';
         const savedName = localStorage.getItem('userName');
-        if (savedName) document.getElementById('userName').textContent = savedName;
+        document.getElementById('userName').textContent = savedName || 'Вы вошли';
       } else {
         document.getElementById('header').style.display = 'none';
         document.getElementById('authNotice').style.display = 'block';
@@ -123,26 +156,44 @@
     async function loadNotes() {
       try {
         const res = await fetch('/notes');
+        if (!res.ok) throw new Error('Ошибка сети');
         const notes = await res.json();
+
+        
+        map.eachLayer(layer => {
+          if (layer instanceof L.Marker) map.removeLayer(layer);
+        });
+
         notes.forEach(note => {
-          L.marker([note.latitude, note.longitude]).addTo(map)
+          const lat = note.latitude;
+          const lng = note.longitude;
+
+          
+          L.marker([lat, lng]).addTo(map)
             .bindPopup(`<strong>${note.content}</strong><br>Автор: ${note.user.name || 'Аноним'}`);
+
+          
+          for (let i = -2; i <= 2; i++) {
+            if (i !== 0) {
+              L.marker([lat, lng + i * 360]).addTo(map)
+                .bindPopup(`<strong>${note.content}</strong><br>Автор: ${note.user.name || 'Аноним'}`);
+            }
+          }
         });
       } catch (e) {
-        console.error('Ошибка загрузки заметок');
+        console.error('Ошибка загрузки заметок:', e);
       }
     }
     loadNotes();
 
-    
     map.on('click', e => {
-      if (!token) return; 
+      if (!token) return;
       currentLat = e.latlng.lat;
       currentLng = e.latlng.lng;
       document.getElementById('noteModal').style.display = 'flex';
+      document.getElementById('noteContent').focus();
     });
 
-    
     document.getElementById('addNoteConfirm').onclick = async () => {
       const content = document.getElementById('noteContent').value.trim();
       if (!content) return alert('Введите текст заметки');
@@ -154,26 +205,30 @@
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
-          body: JSON.stringify({ content, latitude: currentLat, longitude: currentLng })
+          body: JSON.stringify({
+            content,
+            latitude: currentLat,
+            longitude: currentLng
+          })
         });
 
         if (res.ok) {
           document.getElementById('noteModal').style.display = 'none';
           document.getElementById('noteContent').value = '';
-          loadNotes(); 
+          loadNotes();  
           alert('Заметка добавлена!');
         } else {
-          alert('Ошибка: ' + (await res.json()).error);
+          const err = await res.json();
+          alert(err.error || 'Ошибка при сохранении');
         }
       } catch (err) {
         alert('Ошибка сети');
       }
     };
 
-    
     document.getElementById('logoutBtn').onclick = () => {
       localStorage.removeItem('token');
-      localStorage.removeItem('userName'); 
+      localStorage.removeItem('userName');
       window.location.href = '/auth';
     };
   </script>
